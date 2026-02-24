@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Rujukan Pasien Sartika Lamongan</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --bg-color: #f4f7f6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        h2 {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        h3 {
+            color: var(--primary-color);
+            margin-top: 20px;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .form-group { margin-bottom: 12px; }
+        
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box;
+            font-size: 1rem;
+        }
+
+        textarea { resize: vertical; height: 80px; }
+
+        button {
+            background-color: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            width: 100%;
+            margin-top: 10px;
+            transition: background 0.3s;
+        }
+
+        button:hover { background-color: #2980b9; }
+
+        button.print-btn { background-color: #27ae60; margin-top: 20px; }
+        button.print-btn:hover { background-color: #219150; }
+        
+        button.clear-btn { background-color: #e74c3c; margin-top: 5px; width: 48%; }
+        button.save-btn { background-color: #f39c12; margin-top: 5px; width: 48%; float: right; }
+
+        .signature-pad {
+            border: 2px dashed #ccc;
+            border-radius: 5px;
+            background-color: #fafafa;
+            position: relative;
+            touch-action: none;
+        }
+
+        .signature-pad canvas {
+            width: 100%;
+            height: 150px;
+            cursor: crosshair;
+        }
+
+        .signature-actions {
+            margin-top: 5px;
+            overflow: hidden;
+        }
+
+        #surat-preview {
+            background: white;
+            padding: 40px;
+            border: 1px solid #ccc;
+            font-family: 'Times New Roman', Times, serif;
+            line-height: 1.6;
+        }
+
+        .kop-surat {
+            text-align: center;
+            border-bottom: 2px solid #000;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+        }
+
+        .kop-surat h3 { margin: 0; text-transform: uppercase; font-size: 1.2rem; }
+        .kop-surat p { margin: 2px 0; font-size: 0.9rem; }
+
+        .field-row { display: flex; margin-bottom: 5px; }
+        .field-label { font-weight: bold; min-width: 150px; }
+        .field-value { flex-grow: 1; border-bottom: 1px dotted #000; }
+
+        .catatan-box {
+            border: 2px solid #000;
+            padding: 15px;
+            margin-top: 30px;
+            min-height: 100px;
+        }
+
+        .ttd-area { margin-top: 50px; display: flex; justify-content: space-between; }
+        .ttd-box { text-align: center; width: 40%; }
+        .ttd-line { border-top: 1px solid #000; margin-top: 40px; padding-top: 5px; }
+
+        #ttd-preview-img {
+            max-width: 150px;
+            max-height: 60px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+        @media print {
+            body { background: white; padding: 0; }
+            .container { display: block; }
+            .input-section, button, .signature-pad { display: none !important; }
+            #surat-preview { 
+                border: none; 
+                padding: 20px; 
+                position: absolute; top: 0; left: 0; width: 100%; 
+            }
+            .card { box-shadow: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- Bagian Input Data -->
+    <div class="card input-section">
+        <h2>📝 Silahkan Input Data Rujukan</h2>
+        <form id="rujukanForm">
+            <div class="form-group">
+                <label>Tanggal Rujukan</label>
+                <input type="date" id="tanggal" required>
+            </div>
+
+            <h3>Data Pasien</h3>
+            <div class="form-group">
+                <label>Nama Pasien</label>
+                <input type="text" id="namaPasien" placeholder="Nama Lengkap" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Tanggal Lahir</label>
+                <input type="date" id="tglLahir" required>
+            </div>
+            
+            <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                    <label>Umur</label>
+                    <input type="number" id="umur" placeholder="Tahun" required>
+                </div>
+                <div>
+                    <label>Jenis Kelamin</label>
+                    <select id="jk">
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>No. Rekam Medis (RM)</label>
+                <input type="text" id="noRm" placeholder="Nomor RM">
+            </div>
+
+            <h3>Detail Rujukan</h3>
+            <div class="form-group">
+                <label>Faskes Perujuk (Asal)</label>
+                <input type="text" id="faskesAsal" placeholder="Nama Klinik/Puskesmas/Rumah Sakit" required>
+            </div>
+            <div class="form-group">
+                <label>Faskes Tujuan</label>
+                <input type="text" id="faskesTujuan" placeholder="Rumah Sakit/Spesialis yang dituju" required>
+            </div>
+            <div class="form-group">
+                <label>Diagnosis (ICD 10)</label>
+                <input type="text" id="diagnosis" placeholder="Contoh: A09 Gastroenteritis" required>
+            </div>
+            <div class="form-group">
+                <label>Keluhan Utama & Riwayat Penyakit</label>
+                <textarea id="keluhan" placeholder="Jelaskan keluhan pasien..." required></textarea>
+            </div>
+            <div class="form-group">
+                <label>Tindakan/Terapi yang sudah diberikan</label>
+                <textarea id="terapi" placeholder="Obat-obatan atau tindakan..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Nama Dokter Perujuk</label>
+                <input type="text" id="namaDokter" placeholder="dr. Nama Dokter" required>
+            </div>
+
+            <h3>Tanda Tangan Digital</h3>
+            <div class="form-group">
+                <label>Silakan Tanda Tangani di Bawah:</label>
+                <div class="signature-pad" id="signaturePad">
+                    <canvas id="signatureCanvas"></canvas>
+                </div>
+                <div class="signature-actions">
+                    <button type="button" class="clear-btn" onclick="clearSignature()">🗑️ Hapus</button>
+                    <button type="button" class="save-btn" onclick="saveSignature()">💾 Simpan TTD</button>
+                </div>
+            </div>
+
+            <button type="button" onclick="generateSurat()">🔄 Generate Surat</button>
+        </form>
+    </div>
+
+    <!-- Bagian Preview Surat -->
+    <div class="card">
+        <h2>🖨️ Preview Surat Rujukan</h2>
+        <div id="surat-preview">
+            <div class="kop-surat">
+                <h3>SURAT RUJUKAN KLINIK SARTIKA</h3>
+                <p>No: <span id="prevNoRujukan">-</span></p>
+            </div>
+
+            <p>Lampiran: 1 (satu) berkas</p>
+            <p>Perihal: Rujukan Pasien</p>
+            <br>
+
+            <p>Kepada Yth.<br>
+            Dr. / Tim Medis <span id="prevFaskesTujuan">...</span><br>
+            Di Tempat</p>
+
+            <p>Dengan hormat,</p>
+            <p>Mohon dengan hormat pasien kami untuk dirujuk dengan data sebagai berikut:</p>
+
+            <div class="field-row">
+                <div class="field-label">Nama Pasien</div>
+                <div class="field-value" id="prevNama">-</div>
+            </div>
+            <div class="field-row">
+                <div class="field-label">Tanggal Lahir / Umur</div>
+                <div class="field-value"><span id="prevTglLahir">-</span> / <span id="prevUmur">-</span></div>
+            </div>
+            <div class="field-row">
+                <div class="field-label">Jenis Kelamin</div>
+                <div class="field-value" id="prevJk">-</div>
+            </div>
+            <div class="field-row">
+                <div class="field-label">No. RM</div>
+                <div class="field-value" id="prevNoRm">-</div>
+            </div>
+            <div class="field-row">
+                <div class="field-label">Faskes Perujuk</div>
+                <div class="field-value" id="prevFaskesAsal">-</div>
+            </div>
+
+            <p><strong>Diagnosis:</strong> <span id="prevDiagnosis">-</span></p>
+
+            <div class="catatan-box">
+                <strong>Keluhan & Riwayat Penyakit:</strong><br>
+                <span id="prevKeluhan">-</span>
+                <br><br>
+                <strong>Tindakan/Terapi:</strong><br>
+                <span id="prevTerapi">-</span>
+            </div>
+
+            <p>Demikian surat rujukan ini kami sampaikan. Atas perhatiannya terima kasih.</p>
+
+            <div class="ttd-area">
+                <div class="ttd-box">
+                    <p>Tanggal: <span id="prevTanggal">-</span></p>
+                    <img id="ttd-preview-img" src="" alt="Tanda Tangan" style="display:none;">
+                    <div class="ttd-line" id="ttd-line-container">
+                        <p id="prevDokter" style="margin:0; font-weight:bold;">-</p>
+                        <p style="margin:0; font-size:0.8rem;">Dokter Perujuk</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <button class="print-btn" onclick="window.print()">🖨️ Cetak Surat Rujukan</button>
+    </div>
+</div>
+
+<script>
+    // --- Setup Tanggal ---
+    document.getElementById('tanggal').valueAsDate = new Date();
+
+    // --- Setup Canvas Tanda Tangan ---
+    const canvas = document.getElementById('signatureCanvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    function resizeCanvas() {
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = 2;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+    }
+    
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function getPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        let clientX, clientY;
+        
+        if (e.touches && e.touches.length > 0) {
+            clientX = e.touches[0].clientX;
+            clientY = e.touches[0].clientY;
+        } else {
+            clientX = e.clientX;
+            clientY = e.clientY;
+        }
+        
+        return {
+            x: clientX - rect.left,
+            y: clientY - rect.top
+        };
+    }
+
+    // Mouse Events
+    canvas.addEventListener('mousedown', (e) => {
+        isDrawing = true;
+        const pos = getPos(e);
+        lastX = pos.x;
+        lastY = pos.y;
+    });
+
+    canvas.addEventListener('mousemove', draw);
+    canvas.addEventListener('mouseup', () => isDrawing = false);
+    canvas.addEventListener('mouseout', () => isDrawing = false);
+
+    // Touch Events
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        isDrawing = true;
+        const pos = getPos(e);
+        lastX = pos.x;
+        lastY = pos.y;
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        draw(e);
+    });
+    
+    canvas.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        isDrawing = false;
+    });
+
+    function draw(e) {
+        if (!isDrawing) return;
+        
+        const pos = getPos(e);
+        
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        
+        lastX = pos.x;
+        lastY = pos.y;
+    }
+
+    let signatureData = null;
+
+    function clearSignature() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        signatureData = null;
+        document.getElementById('ttd-preview-img').style.display = 'none';
+    }
+
+    function saveSignature() {
+        signatureData = canvas.toDataURL('image/png');
+        alert("Tanda tangan disimpan!");
+    }
+
+    // --- Generate Surat ---
+    function generateSurat() {
+        const nama = document.getElementById('namaPasien').value;
+        const faskesTujuan = document.getElementById('faskesTujuan').value;
+        const diagnosis = document.getElementById('diagnosis').value;
+
+        if (!nama || !faskesTujuan || !diagnosis) {
+            alert("Mohon lengkapi data wajib (Nama, Tujuan, Diagnosis)!");
+            return;
+        }
+
+        const tanggal = document.getElementById('tanggal').value;
+        const tglLahir = document.getElementById('tglLahir').value;
+        const umur = document.getElementById('umur').value;
+        const jk = document.getElementById('jk').value;
+        const noRm = document.getElementById('noRm').value;
+        const faskesAsal = document.getElementById('faskesAsal').value;
+        const keluhan = document.getElementById('keluhan').value;
+        const terapi = document.getElementById('terapi').value;
+        const dokter = document.getElementById('namaDokter').value;
+
+        const dateObj = new Date(tanggal);
+        const formattedDate = dateObj.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+        
+        // Format Tanggal Lahir
+        const tglLahirObj = new Date(tglLahir);
+        const formattedTglLahir = tglLahirObj.toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+        
+        const noRujukan = "RUJ/" + dateObj.getFullYear() + "/" + Math.floor(Math.random() * 10000);
+
+        document.getElementById('prevTanggal').innerText = formattedDate;
+        document.getElementById('prevNoRujukan').innerText = noRujukan;
+        document.getElementById('prevNama').innerText = nama;
+        document.getElementById('prevTglLahir').innerText = formattedTglLahir;
+        document.getElementById('prevUmur').innerText = umur + " tahun";
+        document.getElementById('prevJk').innerText = jk;
+        document.getElementById('prevNoRm').innerText = noRm || "-";
+        document.getElementById('prevFaskesAsal').innerText
+        document.getElementById('prevFaskesAsal').innerText = faskesAsal;
+        document.getElementById('prevFaskesTujuan').innerText = faskesTujuan;
+        document.getElementById('prevDiagnosis').innerText = diagnosis;
+        document.getElementById('prevKeluhan').innerText = keluhan;
+        document.getElementById('prevTerapi').innerText = terapi || "Tidak ada";
+        document.getElementById('prevDokter').innerText = dokter;
+
+        // Tampilkan Tanda Tangan di Preview
+        const ttdImg = document.getElementById('ttd-preview-img');
+        if (signatureData) {
+            ttdImg.src = signatureData;
+            ttdImg.style.display = 'block';
+        } else {
+            ttdImg.style.display = 'none';
+            alert("Warning: Tanda tangan belum dibuat!");
+        }
+
+        alert("Surat berhasil di-generate!");
+    }
+</script>
+
+</body>
+</html>
